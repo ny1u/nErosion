@@ -54,7 +54,7 @@ jobs:
         working-directory: Grain
         run: |
           sudo /usr/sbin/installer -pkg dist/nErosion-macOS-arm64.pkg -target / -verboseR | tee report/installation.txt
-          pkgutil --pkg-info audio.ny1u.nerosion.pkg | tee -a report/installation.txt
+          for dest in VST3 Components; do pkgutil --pkg-info "audio.ny1u.nerosion.pkg.$dest" | tee -a report/installation.txt; done
           for rel in VST3/nErosion.vst3 Components/nErosion.component; do
             bundle="/Library/Audio/Plug-Ins/$rel"
             codesign --verify --strict "$bundle"
@@ -66,12 +66,37 @@ jobs:
           sleep 3
           auval -v aufx NeR1 Ny1u > report/auval.txt
           grep 'VALIDATION SUCCEEDED' report/auval.txt
+      - name: Verify custom folders
+        working-directory: Grain
+        if: success() || failure()
+        run: |
+          pkg=dist/nErosion-macOS-arm64.pkg
+          /usr/sbin/installer -pkg "$pkg" -target / -showChoicesXML | tee report/choices.plist
+          /usr/sbin/installer -pkg "$pkg" -dominfo | tee report/domains.txt
+          mkdir -p "$RUNNER_TEMP/Custom VST3" "$RUNNER_TEMP/Custom AU"
+          python3 - <<'PY'
+          import os,plistlib,pathlib
+          paths = [{"choiceIdentifier":k,"choiceAttribute":"customLocation",
+                    "attributeSetting":os.environ["RUNNER_TEMP"]+"/Custom "+k.upper()} for k in ("vst3","au")]
+          pathlib.Path("report/paths.plist").write_bytes(plistlib.dumps(paths))
+          PY
+          sudo /usr/sbin/installer -pkg "$pkg" -target / -applyChoiceChangesXML report/paths.plist -verboseR | tee report/custom.txt
+          diff -r build/Grain_artefacts/Release/VST3/nErosion.vst3 "$RUNNER_TEMP/Custom VST3/nErosion.vst3"
+          diff -r build/Grain_artefacts/Release/AU/nErosion.component "$RUNNER_TEMP/Custom AU/nErosion.component"
+      - name: Verify per-user installation
+        if: success() || failure()
+        working-directory: Grain
+        run: |
+          /usr/sbin/installer -pkg dist/nErosion-macOS-arm64.pkg -target CurrentUserHomeDirectory -verboseR | tee report/user.txt
+          diff -r build/Grain_artefacts/Release/VST3/nErosion.vst3 "$HOME/Library/Audio/Plug-Ins/VST3/nErosion.vst3"
+          diff -r build/Grain_artefacts/Release/AU/nErosion.component "$HOME/Library/Audio/Plug-Ins/Components/nErosion.component"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: installer-review
           path: |
             Grain/dist/*.pkg
+            Grain/dist/*-Manual.zip
             Grain/report/
           compression-level: 0
           retention-days: 7

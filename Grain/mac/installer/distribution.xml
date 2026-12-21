@@ -1,16 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
   <title>nErosion</title>
-  <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
-  <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+  <options customize="always" require-scripts="false" hostArchitectures="arm64"/>
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="true"/>
   <background file="corner.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
   <background-darkAqua file="corner.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
   <welcome file="welcome.html" mime-type="text/html"/>
   <conclusion file="conclusion.html" mime-type="text/html"/>
   <volume-check><allowed-os-versions><os-version min="12.0"/></allowed-os-versions></volume-check>
-  <choices-outline><line choice="audio"/></choices-outline>
-  <choice id="audio" title="nErosion VST3 + AU" visible="false">
-    <pkg-ref id="audio.ny1u.nerosion.pkg"/>
+  <choices-outline>
+    <line choice="vst3"/>
+    <line choice="au"/>
+  </choices-outline>
+  <choice id="vst3" title="nErosion • VST3" start_selected="true"
+          customLocation="/Library/Audio/Plug-Ins/VST3" customLocationAllowAlternateVolumes="true">
+    <pkg-ref id="audio.ny1u.nerosion.pkg.VST3"/>
   </choice>
-  <pkg-ref id="audio.ny1u.nerosion.pkg" version="1.0.0" onConclusion="none">nErosion.pkg</pkg-ref>
+  <choice id="au" title="nErosion • Audio Unit" start_selected="true"
+          customLocation="/Library/Audio/Plug-Ins/Components" customLocationAllowAlternateVolumes="true">
+    <pkg-ref id="audio.ny1u.nerosion.pkg.Components"/>
+  </choice>
+  <pkg-ref id="audio.ny1u.nerosion.pkg.VST3" version="1.0.0" onConclusion="none">VST3.pkg</pkg-ref>
+  <pkg-ref id="audio.ny1u.nerosion.pkg.Components" version="1.0.0" onConclusion="none">Components.pkg</pkg-ref>
 </installer-gui-script>

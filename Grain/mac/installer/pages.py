@@ -4,12 +4,12 @@ import sys
 dest = Path(sys.argv[1])
 pages = {
     'en': [
-        ('VST3 + Audio Unit', 'Quit your audio apps before continuing. This installer adds both plug-in formats for all users on this Mac.',
+        ('VST3 + Audio Unit', 'Quit your DAW. Choose your formats and install folders on the Installation Type screen. Keep the default paths for automatic discovery.',
          'VST3', 'Ableton Live, FL Studio, REAPER', 'Audio Unit', 'Logic Pro, GarageBand'),
         ('Ready to make music', 'Open your DAW and add an audio effect to a track.',
          'Find nErosion', 'Look for ny1u in your audio effects list.', 'Missing the effect?', 'Rescan your plug-ins and restart the DAW.')],
     'ru': [
-        ('VST3 + Audio Unit', 'Закройте музыкальные программы. Оба формата плагина будут доступны всем пользователям этого Mac.',
+        ('VST3 + Audio Unit', 'Закройте DAW. На шаге «Тип установки» выберите форматы и папки. Для автоматического поиска плагинов оставьте стандартные пути.',
          'VST3', 'Ableton Live, FL Studio, REAPER', 'Audio Unit', 'Logic Pro, GarageBand'),
         ('nErosion установлен', 'Откройте DAW и добавьте аудиоэффект на дорожку.',
          'Где найти nErosion', 'В списке эффектов выберите производителя ny1u.', 'Эффект не появился?', 'Обновите список плагинов и перезапустите DAW.')]
