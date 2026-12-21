@@ -1,0 +1,77 @@
+name: Package verified macOS plug-ins
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Successful nErosion Apple Silicon run ID
+        required: true
+        default: '50786278780'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installer:
+    if: github.event.repository.private
+    runs-on: macos-15
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          run-id: ${{ inputs.source }}
+          github-token: ${{ github.token }}
+          name: nErosion-macOS-arm64
+          path: verified
+      - name: Build installer from verified bundles
+        working-directory: Grain
+        run: |
+          test "$(uname -m)" = arm64
+          (cd ../verified && shasum -c SHA256SUMS)
+          mkdir -p report
+          for fmt in VST3 AU; do
+            folder="build/Grain_artefacts/Release/$fmt"
+            ditto -x -k "../verified/nErosion-macOS-arm64-$fmt.zip" "$folder"
+            for bundle in "$folder"/nErosion.*; do
+              codesign --verify --strict "$bundle"
+              python3 mac/inspect_bundle.py "$bundle"
+            done
+          done
+          bash mac/package.sh
+      - name: Capture the native Installer window
+        working-directory: Grain
+        timeout-minutes: 2
+        run: |
+          open -a Installer dist/nErosion-macOS-arm64.pkg
+          sleep 4
+          id=$(swift mac/installer/window.swift)
+          echo "Installer window id $id"
+          if [[ -n "$id" ]]; then
+            screencapture -x -o -l "$id" report/Installer.png || echo "Window capture unavailable"
+          fi
+      - name: Install and verify on disposable ARM64 Mac
+        working-directory: Grain
+        run: |
+          sudo /usr/sbin/installer -pkg dist/nErosion-macOS-arm64.pkg -target / -verboseR | tee report/installation.txt
+          pkgutil --pkg-info audio.ny1u.nerosion.pkg | tee -a report/installation.txt
+          for rel in VST3/nErosion.vst3 Components/nErosion.component; do
+            bundle="/Library/Audio/Plug-Ins/$rel"
+            codesign --verify --strict "$bundle"
+            python3 mac/inspect_bundle.py "$bundle"
+            fmt=VST3
+            if [[ "$rel" == Components/* ]]; then fmt=AU; fi
+            diff -r "build/Grain_artefacts/Release/$fmt/${rel#*/}" "$bundle"
+          done
+          sleep 3
+          auval -v aufx NeR1 Ny1u > report/auval.txt
+          grep 'VALIDATION SUCCEEDED' report/auval.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: installer-review
+          path: |
+            Grain/dist/*.pkg
+            Grain/report/
+          compression-level: 0
+          retention-days: 7

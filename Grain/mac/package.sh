@@ -31,7 +31,12 @@ PY
 sign=()
 if [[ -n "${INSTALL_SIGN_ID:-}" ]]; then sign=(--sign "$INSTALL_SIGN_ID" --timestamp); fi
 pkgbuild --root "$root" --install-location / --ownership recommended --identifier audio.ny1u.nerosion.pkg \
-    --version 1.0.0 --component-plist "$stage/components.plist" ${sign[@]+"${sign[@]}"} "$prefix.pkg"
+    --version 1.0.0 --component-plist "$stage/components.plist" "$stage/nErosion.pkg"
+mkdir "$stage/resources"
+xcrun swift mac/installer/art.swift "$stage/resources"
+python3 mac/installer/pages.py "$stage/resources"
+productbuild --distribution mac/installer/distribution.xml --resources "$stage/resources" \
+    --package-path "$stage" ${sign[@]+"${sign[@]}"} "$prefix.pkg"
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   : "${APP_SIGN_ID:?}" "${INSTALL_SIGN_ID:?}"
   xcrun notarytool submit "$prefix.pkg" --keychain-profile "$NOTARY_PROFILE" --wait
@@ -40,10 +45,10 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
 fi
 pkgutil --expand-full "$prefix.pkg" "$stage/expanded"
 for rel in VST3/nErosion.vst3 Components/nErosion.component; do
-  check="$stage/expanded/Payload/Library/Audio/Plug-Ins/$rel"
+  check="$stage/expanded/nErosion.pkg/Payload/Library/Audio/Plug-Ins/$rel"
   codesign --verify --strict "$check"
   cmp "$check/Contents/MacOS/nErosion" "$root/Library/Audio/Plug-Ins/$rel/Contents/MacOS/nErosion"
 done
-pkgutil --payload-files "$prefix.pkg" > report/payload.txt
+pkgutil --payload-files "$stage/nErosion.pkg" > report/payload.txt
 cp mac/INSTALL.md dist/
 (cd dist && shasum -a 256 *.zip *.pkg > SHA256SUMS && wc -c *.zip *.pkg && cat SHA256SUMS) | tee report/packages.txt
