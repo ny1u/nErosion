@@ -13,10 +13,10 @@ const Box controls[]={{28,237,116,123},{12,181,152,42},{274,237,116,123},
                       {145,230,126,139},{252,181,152,42}};
 float logPos(float hz){return std::log(hz/20)/std::log(900.f);}
 #if JUCE_MAC
-struct EditorFontOptions : FontOptions {
+FontOptions EditorFontOptions(float height){
     // Match JUCE's Windows default without changing the host's look-and-feel.
-    explicit EditorFontOptions(float height):FontOptions("Verdana",height,Font::plain){}
-};
+    return FontOptions(height).withName("Verdana");
+}
 #else
 using EditorFontOptions=FontOptions;
 #endif
