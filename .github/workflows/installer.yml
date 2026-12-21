@@ -83,13 +83,22 @@ jobs:
           sudo /usr/sbin/installer -pkg "$pkg" -target / -applyChoiceChangesXML report/paths.plist -verboseR | tee report/custom.txt
           diff -r build/Grain_artefacts/Release/VST3/nErosion.vst3 "$RUNNER_TEMP/Custom VST3/nErosion.vst3"
           diff -r build/Grain_artefacts/Release/AU/nErosion.component "$RUNNER_TEMP/Custom AU/nErosion.component"
-      - name: Verify per-user installation
-        if: success() || failure()
+      - name: Verify VST3-only installation to a selected home folder
         working-directory: Grain
         run: |
-          /usr/sbin/installer -pkg dist/nErosion-macOS-arm64.pkg -target CurrentUserHomeDirectory -verboseR | tee report/user.txt
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/VST3" "$RUNNER_TEMP/Skipped AU"
+          python3 - <<'PY'
+          import os,plistlib,pathlib
+          paths = [{"choiceIdentifier":"vst3","choiceAttribute":"customLocation",
+                    "attributeSetting":os.environ["HOME"]+"/Library/Audio/Plug-Ins/VST3"},
+                   {"choiceIdentifier":"au","choiceAttribute":"customLocation",
+                    "attributeSetting":os.environ["RUNNER_TEMP"]+"/Skipped AU"},
+                   {"choiceIdentifier":"au","choiceAttribute":"selected","attributeSetting":0}]
+          pathlib.Path("report/single.plist").write_bytes(plistlib.dumps(paths))
+          PY
+          sudo /usr/sbin/installer -pkg dist/nErosion-macOS-arm64.pkg -target / -applyChoiceChangesXML report/single.plist -verboseR | tee report/single.txt
           diff -r build/Grain_artefacts/Release/VST3/nErosion.vst3 "$HOME/Library/Audio/Plug-Ins/VST3/nErosion.vst3"
-          diff -r build/Grain_artefacts/Release/AU/nErosion.component "$HOME/Library/Audio/Plug-Ins/Components/nErosion.component"
+          test ! -e "$RUNNER_TEMP/Skipped AU/nErosion.component"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
