@@ -48,7 +48,16 @@ jobs:
       - name: Check allocations on editor and processor teardown
         run: |
           cd build
-          leaks --atExit -- ./qa 2>&1 | tee ../report/leaks.txt
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          log = Path("../report/leaks.txt")
+          with log.open("wb") as stream:
+              result = subprocess.run(["leaks","--atExit","--","./qa"], stdout=stream, stderr=subprocess.STDOUT, timeout=60)
+          print(log.read_text())
+          result.check_returncode()
+          assert "0 leaks for 0 total leaked bytes." in log.read_text()
+          PY
       - name: Build Steinberg validator
         run: |
           cmake -S deps/sdk -B build-sdk -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DSMTG_ENABLE_AUV2_BUILDS=OFF -DSMTG_BUILD_UNIVERSAL_BINARY=OFF
