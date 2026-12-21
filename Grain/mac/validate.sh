@@ -34,7 +34,7 @@ auval -v aufx NeR1 Ny1u 2>&1 | tee report/auval.txt
 grep -q 'VALIDATION SUCCEEDED' report/auval.txt
 validator=$(find build-sdk -type f -name validator -perm -111 -print -quit)
 test -n "$validator"
-lipo -verify_arch arm64 "$validator"
+lipo "$validator" -verify_arch arm64
 "$validator" "$vst" 2>&1 | tee report/steinberg.txt
 for format in VST3 AU; do
   target="$vst"

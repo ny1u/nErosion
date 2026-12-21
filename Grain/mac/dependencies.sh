@@ -11,5 +11,5 @@ git -C deps/sdk submodule update --init --depth 1 cmake base pluginterfaces publ
 curl -fsSL --retry 3 https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip -o deps/pluginval.zip
 echo "3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f  deps/pluginval.zip" | shasum -a 256 -c -
 ditto -x -k deps/pluginval.zip deps
-lipo -verify_arch arm64 deps/pluginval.app/Contents/MacOS/pluginval
+lipo deps/pluginval.app/Contents/MacOS/pluginval -verify_arch arm64
 { python --version; cmake --version; ninja --version; git -C deps/JUCE rev-parse HEAD; git -C deps/sdk submodule status; } >> report/environment.txt
