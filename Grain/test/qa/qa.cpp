@@ -128,6 +128,38 @@ int main(){
  }
  printf("matrix %d peak %.6f C++ new %d\n",cases,peak,int(allocations));
  CHECK(!allocations);
+ #if JUCE_MAC
+ // Render the same automated stream offline and in realtime on one seeded instance.
+ for(int channels:{1,2}){
+    auto layout=p.getBusesLayout();
+    layout.inputBuses.getReference(0)=layout.outputBuses.getReference(0)=AudioChannelSet::canonicalChannelSet(channels);
+    CHECK(p.setBusesLayout(layout));
+    for(int sr:{44100,48000,96000}){
+        std::vector<float> output;
+        for(bool offline:{false,true}){
+            p.setNonRealtime(offline);
+            p.prepareToPlay(sr,512);
+            AudioBuffer<float> block(channels,512);
+            size_t pos=0;
+            for(int j=0;j<96;++j){
+                const float f=float(j%13)/12;
+                set({20+17980*f,.1f+2.4f*f,f,1-f,f});
+                for(int c=0;c<channels;++c)for(int n=0;n<512;++n)
+                    block.setSample(c,n,float(.3*std::sin((j*512+n)*.07+c)));
+                p.processBlock(block,midi);
+                for(int c=0;c<channels;++c)for(int n=0;n<512;++n){
+                    const auto y=block.getSample(c,n);
+                    if(offline){CHECK(y==output.at(pos++));}
+                    else output.push_back(y);
+                }
+            }
+            p.releaseResources();
+        }
+    }
+ }
+ p.setNonRealtime(false);
+ printf("offline and realtime automated streams identical\n");
+ #endif
  set({1234,.87f,.88f,.11f,.99f});auto saved=p.values();MemoryBlock state;p.getStateInformation(state);
  File preset=File::getCurrentWorkingDirectory().getChildFile("test.preset");
  CHECK(preset.replaceWithData(state.getData(),state.getSize()));

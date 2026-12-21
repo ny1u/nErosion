@@ -87,6 +87,19 @@ int main(int argc,char** argv){
         REQUIRE(enter(points[0],"5.249 kHz")&&displayed(0)=="5.25 kHz");
         REQUIRE(enter(points[0],"500.85")&&displayed(0)=="501 Hz");
         REQUIRE(enter(points[1],"0.854")&&displayed(1)=="0.85");
+       #if JUCE_MAC
+        MouseWheelDetails trackpad{};
+        trackpad.isSmooth=true;trackpad.deltaY=60.f/512;
+        ui->mouseWheelMove(mouse(points[1],0),trackpad);
+        REQUIRE(displayed(1)=="0.85");
+        ui->mouseWheelMove(mouse(points[1],0),trackpad);
+        REQUIRE(displayed(1)=="0.86");
+        trackpad.isInertial=true;
+        ui->mouseWheelMove(mouse(points[1],0),trackpad);
+        ui->mouseWheelMove(mouse(points[1],0),trackpad);
+        REQUIRE(displayed(1)=="0.86");
+        set(1,.85f);
+       #endif
         auto xy=pt(24+368*std::log(998.8/20)/std::log(900.),166-112*.0982);
         ui->mouseDown(mouse(xy,left));ui->mouseUp(mouse(xy,0));
         REQUIRE(displayed(0)=="999 Hz"&&displayed(2)=="9.8%");

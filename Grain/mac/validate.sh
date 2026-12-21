@@ -36,11 +36,13 @@ validator=$(find build-sdk -type f -name validator -perm -111 -print -quit)
 test -n "$validator"
 lipo "$validator" -verify_arch arm64
 "$validator" "$vst" 2>&1 | tee report/steinberg.txt
+errors=0
 for format in VST3 AU; do
   target="$vst"
   if [[ "$format" == AU ]]; then target="AudioUnit:Effects/aufx,NeR1,Ny1u"; fi
   mkdir -p "report/$format"
   deps/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 90000 \
-      --output-dir "$PWD/report/$format" --validate "$target" 2>&1 | tee "report/pluginval-$format.txt"
-  grep -q SUCCESS "report/pluginval-$format.txt"
+      --output-dir "$PWD/report/$format" --validate "$target" 2>&1 | tee "report/pluginval-$format.txt" || errors=1
+  grep -q SUCCESS "report/pluginval-$format.txt" || errors=1
 done
+test "$errors" = 0

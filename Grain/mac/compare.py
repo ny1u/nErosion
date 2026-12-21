@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as tmp:
         peak = np.max(np.abs(d))
         residual = 20*np.log10(max(1e-15, np.linalg.norm(d)/np.linalg.norm(r)))
         corr = min(np.corrcoef(u,v)[0,1] for u,v in zip(y.T,r.T))
-        z, w = [np.fft.rfft(t, axis=0) for t in (y,r)]
+        z, w = [np.fft.rfft(t.astype(float), axis=0) for t in (y,r)]
         spectral = np.linalg.norm(abs(z)-abs(w))/np.linalg.norm(w)
         phase = np.angle(z*np.conj(w))
         phase_rms = np.sqrt(np.average(phase**2, weights=abs(w)**2))

@@ -21,7 +21,12 @@ public:
     int getNumPrograms() override {return 1;}
     int getCurrentProgram() override {return 0;}
     void setCurrentProgram(int) override {}
+   #if JUCE_MAC
+    // The VST3 program list must name its single entry.
+    const juce::String getProgramName(int) override {return "Default";}
+   #else
     const juce::String getProgramName(int) override {return {};}
+   #endif
     void changeProgramName(int,const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*,int) override;
