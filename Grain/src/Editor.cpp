@@ -12,19 +12,27 @@ const Box blendIcons(178,186,60,31);
 const Box controls[]={{28,237,116,123},{12,181,152,42},{274,237,116,123},
                       {145,230,126,139},{252,181,152,42}};
 float logPos(float hz){return std::log(hz/20)/std::log(900.f);}
+#if JUCE_MAC
+struct EditorFontOptions : FontOptions {
+    // Match JUCE's Windows default without changing the host's look-and-feel.
+    explicit EditorFontOptions(float height):FontOptions("Verdana",height,Font::plain){}
+};
+#else
+using EditorFontOptions=FontOptions;
+#endif
 void label(Graphics& g,Box b,const String& s,float size,Colour c){
-    g.setColour(c);g.setFont(Font(FontOptions(size)));
+    g.setColour(c);g.setFont(Font(EditorFontOptions(size)));
     g.drawText(s,b,Justification::centred,false);
 }
 class Credit final : public Button {
-    Font font{FontOptions(18.f)};
+    Font font{EditorFontOptions(18.f)};
 public:
     Credit():Button("by ny1u"){
         setMouseCursor(MouseCursor::PointingHandCursor);
         onClick=[] { URL("https://t.me/ny1u2007").launchInDefaultBrowser(); };
     }
     void place(float factor){
-        font=Font(FontOptions(18.f*factor));
+        font=Font(EditorFontOptions(18.f*factor));
         int w=int(std::ceil(GlyphArrangement::getStringWidth(font,getButtonText())));
         int h=int(std::ceil(font.getHeight()));
         setBounds(roundToInt(402*factor)-w,roundToInt(16*factor-h*.5f),w,h);
@@ -210,7 +218,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
     void openField(int i){
         editing=i;
         field.setBounds(controls[i].withSizeKeepingCentre(116,34).withCentre({controls[i].getCentreX(),(i==1||i==4)?202.f:343.f}).transformedBy(AffineTransform::scale(scale())).toNearestInt());
-        field.setFont(Font(FontOptions(20*scale())));
+        field.setFont(Font(EditorFontOptions(20*scale())));
         initialText=value(i);
         field.setText(initialText,false);field.setVisible(true);field.grabKeyboardFocus();field.selectAll();
     }
@@ -255,7 +263,7 @@ public:
         auto p=fx.values();
         auto touches=[&g](Box area){return g.clipRegionIntersects(area.getSmallestIntegerContainer());};
         if(touches({12,0,184,34})){
-            g.setFont(Font(FontOptions(22.f).withStyle("Bold")));
+            g.setFont(Font(EditorFontOptions(22.f).withStyle("Bold")));
             g.setColour(Colours::white);g.drawText("nErosion",14,0,180,32,Justification::centredLeft);
         }
         if(touches({10,40,396,182})){
