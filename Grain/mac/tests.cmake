@@ -1,0 +1,26 @@
+# Use the exact same JUCE modules and compile definitions as the plug-in.
+set(floating_point -fno-fast-math -ffp-contract=off)
+target_compile_options(Grain PRIVATE ${floating_point})
+target_compile_options(bench PRIVATE ${floating_point})
+if(NOT DEFINED juce_SOURCE_DIR)
+    set(juce_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/JUCE")
+endif()
+foreach(tool qa controls)
+    add_executable(${tool} test/qa/${tool}.cpp)
+    target_compile_options(${tool} PRIVATE ${floating_point})
+    target_include_directories(${tool} PRIVATE src "${juce_SOURCE_DIR}/modules")
+    target_compile_definitions(${tool} PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
+        JUCE_MODULE_AVAILABLE_juce_audio_processors=1)
+    target_link_libraries(${tool} PRIVATE Grain "-framework CoreFoundation")
+endforeach()
+add_test(NAME ProcessorAndEditor COMMAND qa)
+add_test(NAME Controls COMMAND controls "${CMAKE_CURRENT_SOURCE_DIR}/mac/reference/windows.preset")
+# Independently instrument the same engine used in the Release targets.
+foreach(mode address undefined)
+    add_executable(bench_${mode} test/bench.cpp)
+    target_include_directories(bench_${mode} PRIVATE src)
+    target_compile_options(bench_${mode} PRIVATE ${floating_point} -O1 -g
+        -fno-omit-frame-pointer -fsanitize=${mode} -fno-sanitize-recover=all)
+    target_link_options(bench_${mode} PRIVATE -fsanitize=${mode})
+    add_test(NAME Engine_${mode} COMMAND bench_${mode})
+endforeach()

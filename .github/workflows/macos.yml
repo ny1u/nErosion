@@ -1,0 +1,73 @@
+name: nErosion Apple Silicon
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.repository.private
+    runs-on: macos-15
+    timeout-minutes: 32
+    defaults:
+      run:
+        shell: bash
+        working-directory: Grain
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+      CMAKE_BUILD_PARALLEL_LEVEL: "3"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check native environment
+        run: |
+          mkdir -p report
+          test "$(uname -m)" = arm64
+          test "$(arch)" = arm64
+          test "$(sysctl -in sysctl.proc_translated || true)" != 1
+          { sw_vers; uname -m; xcodebuild -version; xcrun clang --version; } | tee report/environment.txt
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12.12"
+          architecture: arm64
+      - name: Fetch pinned tools and sources
+        run: bash mac/dependencies.sh
+      - name: Build native Release and tests
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake --build build --target Grain_VST3 Grain_AU bench qa controls bench_address bench_undefined
+      - name: Run DSP, UI and sanitizer tests
+        run: |
+          ctest --test-dir build -V --output-on-failure --timeout 150 | tee report/tests.txt
+          python mac/compare.py build/bench | tee report/comparison.txt
+      - name: Build Steinberg validator
+        run: |
+          cmake -S deps/sdk -B build-sdk -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF -DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF -DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=ON -DSMTG_ENABLE_AUV2_BUILDS=OFF -DSMTG_ENABLE_AUV3_BUILDS=OFF
+          cmake --build build-sdk --target validator
+      - name: Sign, inspect and validate VST3 and AU
+        run: bash mac/validate.sh
+      - name: Package verified bundles
+        run: bash mac/package.sh
+      - name: Upload packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nErosion-macOS-arm64
+          path: Grain/dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Upload validation logs and editor captures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: macOS-validation
+          path: |
+            Grain/report/
+            Grain/build/*.png
+            Grain/build/Testing/Temporary/LastTest.log
+          retention-days: 7
