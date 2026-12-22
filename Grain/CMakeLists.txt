@@ -17,6 +17,8 @@ else()
     FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW TRUE)
     FetchContent_MakeAvailable(JUCE)
 endif()
+juce_add_binary_data(InterfaceFont SOURCES assets/Interface.ttf)
+set_target_properties(InterfaceFont PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/font")
 set(formats VST3)
 if(APPLE)
     if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
@@ -30,7 +32,13 @@ juce_add_plugin(Grain COMPANY_NAME "ny1u" BUNDLE_ID "audio.ny1u.nerosion"
 target_sources(Grain PRIVATE src/Processor.cpp src/Editor.cpp)
 target_compile_definitions(Grain PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_USE_FLAC=0 JUCE_USE_OGGVORBIS=0 JUCE_USE_OPUS=0)
-target_link_libraries(Grain PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+target_link_libraries(Grain PRIVATE InterfaceFont juce::juce_audio_processors juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+if(WIN32)
+    add_custom_command(TARGET Grain_VST3 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/OFL.txt"
+            "$<TARGET_FILE_DIR:Grain_VST3>/../Resources/OFL.txt" VERBATIM)
+endif()
 add_executable(bench test/bench.cpp)
 target_include_directories(bench PRIVATE src)
 enable_testing()

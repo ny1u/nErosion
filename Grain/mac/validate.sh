@@ -4,6 +4,8 @@ out="$PWD/build/Grain_artefacts/Release"
 vst="$out/VST3/nErosion.vst3"
 au="$out/AU/nErosion.component"
 for bundle in "$vst" "$au"; do
+  mkdir -p "$bundle/Contents/Resources"
+  cp assets/OFL.txt "$bundle/Contents/Resources/"
   binary="$bundle/Contents/MacOS/nErosion"
   if [[ -n "${APP_SIGN_ID:-}" ]]; then
     codesign --force --options runtime --timestamp --sign "$APP_SIGN_ID" "$bundle"

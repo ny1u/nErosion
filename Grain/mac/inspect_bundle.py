@@ -8,6 +8,9 @@ bundle = Path(sys.argv[1])
 contents = bundle / "Contents"
 info = plistlib.loads((contents/"Info.plist").read_bytes())
 exe = contents/"MacOS"/info["CFBundleExecutable"]
+assets = Path(__file__).resolve().parents[1] / "assets"
+assert (assets/"Interface.ttf").read_bytes() in exe.read_bytes(), "Embedded font missing"
+assert (contents/"Resources/OFL.txt").read_bytes() == (assets/"OFL.txt").read_bytes()
 assert exe.name == "nErosion" and info["CFBundleName"] == "nErosion", info
 assert info["CFBundleIdentifier"] == "audio.ny1u.nerosion"
 assert info["CFBundleShortVersionString"] == "1.0.0" and info["CFBundleVersion"] == "1.0.0"

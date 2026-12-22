@@ -2,7 +2,7 @@
 
 For Apple Silicon, macOS 12 or later. Run the DAW natively. Choose VST3 for Live, FL Studio or REAPER, or Audio Unit for Logic Pro. Use one installation method and avoid duplicate copies.
 
-This test build uses ad-hoc code signatures. The installer is unsigned and the packages have not been notarized by Apple. Only use files from the trusted private build. Check the SHA256SUMS file before installing. macOS can block downloaded plugins or the installer. If blocked, leave system security settings enabled and request a Developer ID signed and notarized release.
+This release uses ad-hoc code signatures. The installer is unsigned and the packages have not been notarized by Apple. Only install files from a trusted source. Check the SHA256SUMS file before installing. macOS can block downloaded plugins or the installer. If blocked, leave system security settings enabled and request a Developer ID signed and notarized release.
 
 Quit your audio applications. For a single user, extract the Manual ZIP or the required format ZIP with Archive Utility and use Finder → Go → Go to Folder to copy the intact bundle to the corresponding directory.
 
