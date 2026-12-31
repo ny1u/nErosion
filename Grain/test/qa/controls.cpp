@@ -35,6 +35,7 @@ int main(int argc,char** argv){
     auto enter=[&](Point<float> pos,String s){
         ui->mouseDown(mouse(pos,ModifierKeys::rightButtonModifier));
         for(auto* c:ui->getChildren()) if(auto* field=dynamic_cast<TextEditor*>(c);field&&field->isVisible()){
+            if(field->getFont().getTypefacePtr()->getName()!="Google Sans Flex")return false;
             field->setText(s,false);field->onReturnKey();return true;
         }
         return false;

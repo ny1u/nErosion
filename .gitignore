@@ -1,0 +1,16 @@
+/build*/
+/dist/
+/Release/
+/deps/
+/Grain/build*/
+/Grain/deps/
+/Grain/Release/
+.vs/
+.DS_Store
+__pycache__/
+*.user
+*.pdb
+.env*
+*.key
+*.pem
+*.p12

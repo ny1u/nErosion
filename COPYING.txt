@@ -1,0 +1,19 @@
+nErosion 1.0.0
+Copyright (C) 2026 ny1u
+SPDX-License-Identifier: AGPL-3.0-only
+
+The original program code by ny1u is free software. You can redistribute it
+and/or modify it under the terms of the GNU Affero General Public License
+as published by the Free Software Foundation, version 3 only.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY, including the implied warranties of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See LICENSE for the complete terms.
+
+Keep this notice, LICENSE and third-party notices with copies. Provide the
+complete corresponding source for the distributed version, including build
+and installation scripts, in accordance with section 6. For modified versions
+supporting remote network interaction, see section 13.
+
+Third-party software, fonts and other assets retain their own terms.
+See THIRD_PARTY_NOTICES.md. No trademark rights are granted.

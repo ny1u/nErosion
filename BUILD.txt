@@ -1,0 +1,1 @@
+Build Windows from Grain with JUCE 9.0.7 in Grain/deps/JUCE. For the shipped Apple Silicon version overlay original-mac-build/Grain on Grain in a separate checkout, then follow the macOS workflow steps. Keep the notices alongside this build.

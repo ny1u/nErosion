@@ -1,5 +1,6 @@
 #include "Processor.h"
 #include "Manual.h"
+#include <BinaryData.h>
 #include <juce_dsp/juce_dsp.h>
 
 namespace {
@@ -12,27 +13,19 @@ const Box blendIcons(178,186,60,31);
 const Box controls[]={{28,237,116,123},{12,181,152,42},{274,237,116,123},
                       {145,230,126,139},{252,181,152,42}};
 float logPos(float hz){return std::log(hz/20)/std::log(900.f);}
-#if JUCE_MAC
-FontOptions EditorFontOptions(float height){
-    // Match JUCE's Windows default without changing the host's look-and-feel.
-    return FontOptions(height).withName("Verdana");
-}
-#else
-using EditorFontOptions=FontOptions;
-#endif
-void label(Graphics& g,Box b,const String& s,float size,Colour c){
-    g.setColour(c);g.setFont(Font(EditorFontOptions(size)));
-    g.drawText(s,b,Justification::centred,false);
-}
+struct InterfaceTypeface {
+    Typeface::Ptr face=Typeface::createSystemTypefaceFor(BinaryData::Interface_ttf, BinaryData::Interface_ttfSize);
+    Font font(float height) const { return Font(FontOptions(face).withHeight(height)); }
+};
 class Credit final : public Button {
-    Font font{EditorFontOptions(18.f)};
+    Font font;
 public:
-    Credit():Button("by ny1u"){
+    explicit Credit(Font initial):Button("by ny1u"),font(initial){
         setMouseCursor(MouseCursor::PointingHandCursor);
         onClick=[] { URL("https://t.me/ny1u2007").launchInDefaultBrowser(); };
     }
     void place(float factor){
-        font=Font(EditorFontOptions(18.f*factor));
+        font=font.withHeight(18.f*factor);
         int w=int(std::ceil(GlyphArrangement::getStringWidth(font,getButtonText())));
         int h=int(std::ceil(font.getHeight()));
         setBounds(roundToInt(402*factor)-w,roundToInt(16*factor-h*.5f),w,h);
@@ -50,6 +43,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
     std::array<float,198> levels{};
     std::array<int,199> bins{};
     float binRate=0;
+    bool spectrumVisible=false;
     static const auto& hannWindow(){
         static const auto table=[]{
             std::array<float,GrainProcessor::frameSize> data{};
@@ -59,7 +53,13 @@ class Editor final : public AudioProcessorEditor, private Timer {
         return table;
     }
     TextEditor field;
-    Credit credit;
+    SharedResourcePointer<InterfaceTypeface> type;
+    Credit credit{type->font(18.f)};
+    void label(Graphics& g,Box b,const String& s,float size,Colour c) const {
+        g.setColour(c);
+        g.setFont(type->font(size));
+        g.drawText(s,b,Justification::centred,false);
+    }
     int hover=-1,drag=-1,editing=-1;
     bool alt=false;
     int appliedWidth=0;
@@ -117,6 +117,11 @@ class Editor final : public AudioProcessorEditor, private Timer {
         if(appliedWidth!=fx.editorWidth.load())restoreWidth();
         bool changed=false;
         bool fresh=fx.ready.load(std::memory_order_acquire);
+        if(!fresh && !spectrumVisible){
+            refreshParameters();
+            return;
+        }
+        spectrumVisible=false;
         if(fresh){
             std::copy(fx.frame.begin(),fx.frame.end(),work.begin());
             fx.ready.store(false,std::memory_order_release);
@@ -137,6 +142,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
                 level=jlimit(0.f,1.f,1+Decibels::gainToDecibels(level/512.f)/84.f);
             }
             float next=std::max(level,levels[i]-.033f);
+            spectrumVisible|=next>0.f;
             changed|=levels[i]!=next;levels[i]=next;
         }
         refreshParameters(changed);
@@ -218,7 +224,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
     void openField(int i){
         editing=i;
         field.setBounds(controls[i].withSizeKeepingCentre(116,34).withCentre({controls[i].getCentreX(),(i==1||i==4)?202.f:343.f}).transformedBy(AffineTransform::scale(scale())).toNearestInt());
-        field.setFont(Font(EditorFontOptions(20*scale())));
+        field.setFont(type->font(20*scale()));
         initialText=value(i);
         field.setText(initialText,false);field.setVisible(true);field.grabKeyboardFocus();field.selectAll();
     }
@@ -263,7 +269,7 @@ public:
         auto p=fx.values();
         auto touches=[&g](Box area){return g.clipRegionIntersects(area.getSmallestIntegerContainer());};
         if(touches({12,0,184,34})){
-            g.setFont(Font(EditorFontOptions(22.f).withStyle("Bold")));
+            g.setFont(type->font(22.f).boldened());
             g.setColour(Colours::white);g.drawText("nErosion",14,0,180,32,Justification::centredLeft);
         }
         if(touches({10,40,396,182})){
